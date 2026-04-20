@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Tanda Tangan Digital</title>
+    <script src="jquery-3.6.0.min.js"></script>
+    <script src="signature_pad.umd.min.js"></script>
+    <style>
+        .signature-container {
+            border: 2px solid #333;
+            width: 402px;
+            background: #fafafa;
+            touch-action: none; /* Penting agar layar tidak scroll saat tanda tangan di HP */
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            cursor: crosshair;
+        }
+        button {
+            padding: 8px 15px;
+            cursor: pointer;
+        }
+        .btn-submit {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<form id="signature-form" action="proses_simpan.php" method="POST">
+    <label>Nama Lengkap:</label><br>
+    <input type="text" name="full_name" required placeholder="Masukkan nama anda" style="width: 400px; padding: 5px; margin-bottom: 10px;"><br>
+
+    <label>Tanda Tangan Digital:</label>
+    <div class="signature-container">
+        <canvas id="signature-pad" width="400" height="200"></canvas>
+    </div>
+    
+    <button type="button" id="clear-btn" style="margin-top:5px;">Hapus & Ulangi</button>
+    
+    <input type="hidden" name="signature_data" id="signature_data">
+
+    <hr style="width: 402px; margin: 20px 0;">
+    <button type="submit" class="btn-submit">Kirim Form & Tanda Tangan</button>
+</form>
+
+<script>
+$(document).ready(function () {
+    const canvas = document.querySelector('#signature-pad');
+    
+    // Sinkronisasi ukuran piksel dengan ukuran tampilan
+    function fitToContainer(canvas){
+        canvas.style.width ='100%';
+        canvas.style.height='100%';
+        canvas.width  = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+    }
+
+    fitToContainer(canvas);
+
+    const signaturePad = new SignaturePad(canvas, {
+        backgroundColor: 'rgb(255, 255, 255)'
+    });
+
+    // --- FUNGSI OPTIMALISASI LAYAR RETINA/HP ---
+    function resizeCanvas() {
+        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+        canvas.width = canvas.offsetWidth * ratio;
+        canvas.height = canvas.offsetHeight * ratio;
+        canvas.getContext("2d").scale(ratio, ratio);
+        signaturePad.clear(); // Bersihkan canvas setiap resize agar tidak error
+    }
+
+    // Jalankan fungsi resize saat halaman dimuat
+    window.onresize = resizeCanvas;
+    resizeCanvas();
+    // -------------------------------------------
+
+    $('#clear-btn').on('click', function () {
+        signaturePad.clear();
+    });
+
+    $('#signature-form').on('submit', function (e) {
+        if (signaturePad.isEmpty()) {
+            alert("Harap tanda tangan terlebih dahulu!");
+            e.preventDefault();
+        } else {
+            // Ambil data Base64
+            const dataURL = signaturePad.toDataURL('image/png');
+            // Masukkan ke input hidden
+            $('#signature_data').val(dataURL);
+            
+            console.log("Base64 siap dikirim!");
+        }
+    });
+});
+</script>
+
+</body>
+</html>
